@@ -4,12 +4,14 @@
 import cron from 'node-cron';
 import { runSnapshot } from '../indexers/snapshot';
 import { classifyWallets } from '../jobs/classify-wallets';
+import { runAllResolvers } from '../indexers/protocols';
+import { FailoverConnection, getRpcConfigFromEnv } from '../utils/rpc';
 import { materializeWeights } from '../jobs/materialize-weights';
 
 console.log('='.repeat(60));
 console.log('LST Rewards Scheduler');
 console.log('Schedule: Snapshots every 6 hours (0, 6, 12, 18 UTC)');
-console.log('Post-snapshot: Classify wallets + Materialize weights');
+console.log('Post-snapshot: Classify wallets + DeFi resolvers + Materialize weights');
 console.log('='.repeat(60));
 
 async function runScheduledTasks() {
@@ -37,8 +39,27 @@ async function runScheduledTasks() {
     // Continue anyway - weights can still be computed for already-classified wallets
   }
 
-  // Step 3: Materialize weights (safe to fail - can be recomputed later)
-  console.log('\n⚖️  Step 3: Materializing weights...');
+  // Step 3: Resolve DeFi protocol positions (safe to fail - non-critical)
+  console.log('\n🔍 Step 3: Resolving DeFi protocol positions...');
+  try {
+    const indiesolMint = process.env.PRIMARY_TOKEN_MINT;
+    if (indiesolMint) {
+      const rpc = new FailoverConnection(getRpcConfigFromEnv());
+      const protocolResults = await runAllResolvers(rpc, indiesolMint);
+      let totalPositions = 0;
+      for (const [, positions] of protocolResults) {
+        totalPositions += positions.length;
+      }
+      console.log(`✅ Protocol resolvers complete (${totalPositions} positions found)`);
+    } else {
+      console.log('⚠️  Skipping protocol resolvers (no PRIMARY_TOKEN_MINT configured)');
+    }
+  } catch (e) {
+    console.error('⚠️  Protocol resolver failed (non-critical):', e);
+  }
+
+  // Step 4: Materialize weights (safe to fail - can be recomputed later)
+  console.log('\n⚖️  Step 4: Materializing weights...');
   try {
     const weightsResult = await materializeWeights();
     if (weightsResult.inserted > 0) {

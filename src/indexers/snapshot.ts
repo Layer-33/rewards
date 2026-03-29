@@ -33,7 +33,7 @@ const ELIGIBILITY_TOKEN_MIN_AMOUNT = ELIGIBILITY_TOKEN_MIN_AMOUNT_STR
   ? BigInt(ELIGIBILITY_TOKEN_MIN_AMOUNT_STR)
   : 0n;
 
-function computeWindowId(ts: Date): string {
+export function computeWindowId(ts: Date): string {
   const date = new Date(Date.UTC(
     ts.getUTCFullYear(),
     ts.getUTCMonth(),
@@ -58,7 +58,7 @@ function computeWindowId(ts: Date): string {
 // ---------------------------
 // Types
 // ---------------------------
-type TokenHolder = {
+export type TokenHolder = {
   wallet: string;
   primaryTokenAmount: bigint;
 };
@@ -70,7 +70,7 @@ type HolderWithEligibility = TokenHolder & {
 // ---------------------------
 // Helpers
 // ---------------------------
-async function fetchTokenHolders(): Promise<TokenHolder[]> {
+export async function fetchTokenHolders(): Promise<TokenHolder[]> {
   const accounts = await rpc.execute(
     (connection) => connection.getParsedProgramAccounts(
       TOKEN_PROGRAM_ID,
