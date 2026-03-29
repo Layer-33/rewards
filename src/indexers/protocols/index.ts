@@ -4,9 +4,11 @@
 import { FailoverConnection } from '../../utils/rpc';
 import { ProtocolPosition, ProtocolResolver, ResolverConfig } from './types';
 import { OrcaResolver } from './orca';
+import { LoopscaleResolver } from './loopscale';
 
 export { ProtocolPosition, ProtocolResolver, ResolverConfig } from './types';
 export { OrcaResolver } from './orca';
+export { LoopscaleResolver } from './loopscale';
 
 /**
  * Run all enabled protocol resolvers with error isolation.
@@ -20,9 +22,9 @@ export async function runAllResolvers(
 
   const resolvers: ProtocolResolver[] = [
     new OrcaResolver(config),
+    new LoopscaleResolver(config),
     // Future: new RaydiumResolver(config),
     // Future: new MeteoraResolver(config),
-    // Future: new LoopscaleResolver(config),
     // Future: new KaminoResolver(config),
   ];
 

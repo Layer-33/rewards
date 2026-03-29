@@ -10,6 +10,7 @@ rewards/
       protocols/
         types.ts            # ProtocolResolver interface, ProtocolPosition type, ResolverConfig
         orca.ts             # Orca Whirlpool CLMM resolver — pool discovery, position parsing, CLMM math, NFT→wallet mapping
+        loopscale.ts        # Loopscale lending resolver — finds Loan accounts with indieSOL collateral, attributes to borrower
         index.ts            # Barrel export + runAllResolvers() orchestrator with error isolation
     jobs/
       classify-wallets.ts   # Marks wallets as system-owned vs program-owned (PDA)
@@ -125,6 +126,11 @@ ProtocolResolver.resolve() → ProtocolPosition[]
 3. CLMM math (Uniswap v3 concentrated liquidity) → compute indieSOL per position
 4. `getTokenLargestAccounts` + `getMultipleAccountsInfo` → map position NFTs to wallet owners
 5. Vault balance sanity check
+
+**Loopscale resolver** (`protocols/loopscale.ts`):
+1. `getProgramAccounts` filtered by Loopscale program (`1oopBoJG58DgkUVKkEzKgyG9dvRmpgeEm1AVjoHkF78`) + indieSOL mint at collateral offsets → find Loan accounts
+2. Parse borrower (offset 11) and collateral array (offset 969, 5 slots of 73 bytes each)
+3. Sum indieSOL across collateral slots — includes leveraged/looped amounts (the full collateral is the user's effective holding)
 
 Resolvers are error-isolated: one failing resolver does not block others or the rest of the scheduler pipeline.
 
