@@ -11,6 +11,7 @@ rewards/
         types.ts            # ProtocolResolver interface, ProtocolPosition type, ResolverConfig
         orca.ts             # Orca Whirlpool CLMM resolver — pool discovery, position parsing, CLMM math, NFT→wallet mapping
         loopscale.ts        # Loopscale lending resolver — finds Loan accounts with indieSOL collateral, attributes to borrower
+        meteora.ts          # Meteora DLMM resolver — bin-level liquidity share math, V1+V2 positions, disc-based filtering
         index.ts            # Barrel export + runAllResolvers() orchestrator with error isolation
     jobs/
       classify-wallets.ts   # Marks wallets as system-owned vs program-owned (PDA)
@@ -126,6 +127,14 @@ ProtocolResolver.resolve() → ProtocolPosition[]
 3. CLMM math (Uniswap v3 concentrated liquidity) → compute indieSOL per position
 4. `getTokenLargestAccounts` + `getMultipleAccountsInfo` → map position NFTs to wallet owners
 5. Vault balance sanity check
+
+**Meteora DLMM resolver** (`protocols/meteora.ts`):
+1. `getProgramAccounts` filtered by LbPair discriminator + indieSOL mint at offset 88 or 120 → discover pools
+2. Filter to pools with non-zero vault balance (skip dead pools)
+3. For each active pool, fetch BinArrays (bin reserves + liquidity supply) and Position/PositionV2 accounts
+4. For each position: `user_amount = (user_share / bin.liquiditySupply) * bin.amount` summed across all bins
+5. Position `owner` field directly gives the wallet (no NFT mapping needed)
+6. Uses Anchor discriminator-based filtering instead of `dataSize` for Helius RPC compatibility
 
 **Loopscale resolver** (`protocols/loopscale.ts`):
 1. `getProgramAccounts` filtered by Loopscale program (`1oopBoJG58DgkUVKkEzKgyG9dvRmpgeEm1AVjoHkF78`) + indieSOL mint at collateral offsets → find Loan accounts

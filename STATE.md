@@ -40,16 +40,17 @@ The system tracks **wallet-held indieSOL balances only**. It does not account fo
 ### DeFi Protocol Resolvers
 - **Orca Whirlpool resolver** (`src/indexers/protocols/orca.ts`) — Discovers indieSOL Whirlpool pools, parses CLMM positions, computes indieSOL attribution per position via concentrated liquidity math, maps position NFTs to wallet owners (supports Token-2022)
 - **Loopscale resolver** (`src/indexers/protocols/loopscale.ts`) — Finds active Loan accounts with indieSOL collateral, attributes the full collateral amount (including looped/leveraged) to the borrower wallet. Verified: 11 active loans, 3,345 indieSOL across 10 wallets.
+- **Meteora DLMM resolver** (`src/indexers/protocols/meteora.ts`) — Discovers indieSOL DLMM pools, fetches BinArrays, computes per-position indieSOL from liquidity shares. Supports both Position V1 and V2 accounts. Uses discriminator-based filtering for Helius RPC compatibility.
 - **Protocol orchestrator** (`src/indexers/protocols/index.ts`) — Runs all resolvers with error isolation, integrated into scheduler pipeline
 - **Database schema** (`db/defi-positions-schema.sql`) — `defi_positions` and `effective_balances` tables for tracking DeFi holdings
 
 ## What's NOT Built
 
-- Raydium, Meteora, Kamino resolvers
+- Raydium, Kamino resolvers
 - Effective balance aggregation (populating `effective_balances` table from resolver + snapshot data)
 - API endpoint for effective holdings lookup
 - Feeding effective balances into weight computation (product decision pending)
 
 ## Active Work
 
-- **Enhanced indexer** — Building protocol resolvers to track indieSOL across DeFi protocols. Orca and Loopscale resolvers complete and verified. Next: Raydium or Meteora.
+- **Enhanced indexer** — Building protocol resolvers to track indieSOL across DeFi protocols. Orca, Loopscale, and Meteora resolvers complete and verified. Next: Raydium.
