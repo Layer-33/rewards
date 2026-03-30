@@ -12,6 +12,7 @@ rewards/
         orca.ts             # Orca Whirlpool CLMM resolver — pool discovery, position parsing, CLMM math, NFT→wallet mapping
         loopscale.ts        # Loopscale lending resolver — finds Loan accounts with indieSOL collateral, attributes to borrower
         meteora.ts          # Meteora DLMM resolver — bin-level liquidity share math, V1+V2 positions, disc-based filtering
+        raydium.ts          # Raydium resolver — CPMM (LP-token share) + CLMM (concentrated liquidity)
         index.ts            # Barrel export + runAllResolvers() orchestrator with error isolation
     jobs/
       classify-wallets.ts   # Marks wallets as system-owned vs program-owned (PDA)
