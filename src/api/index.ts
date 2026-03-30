@@ -7,6 +7,7 @@ import { statsRouter } from './routes/stats';
 import { walletRouter } from './routes/wallet';
 import { leaderboardRouter } from './routes/leaderboard';
 import { windowPayoutsRouter } from './routes/window-payouts';
+import { holdingsRouter } from './routes/holdings';
 import { errorHandler } from './middleware/error-handler';
 import { rateLimiter } from './middleware/rate-limit';
 
@@ -53,6 +54,7 @@ app.use('/api/stats', statsRouter);
 app.use('/api/wallet', walletRouter);
 app.use('/api/leaderboard', leaderboardRouter);
 app.use('/api/rewards', windowPayoutsRouter);
+app.use('/api/holdings', holdingsRouter);
 
 // Root endpoint
 app.get('/api', (_req, res) => {
@@ -68,6 +70,8 @@ app.get('/api', (_req, res) => {
       rewardsWindows: '/api/rewards/windows',
       rewardsWindow: '/api/rewards/window/:windowId',
       rewardsTotal: '/api/rewards/total/:address',
+      holdingsBalance: '/api/holdings/:address',
+      holdingsLeaderboard: '/api/holdings/leaderboard',
     },
   });
 });

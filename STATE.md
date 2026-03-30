@@ -45,13 +45,16 @@ The system tracks **wallet-held indieSOL balances only**. It does not account fo
 - **Protocol orchestrator** (`src/indexers/protocols/index.ts`) — Runs all resolvers with error isolation, integrated into scheduler pipeline
 - **Database schema** (`db/defi-positions-schema.sql`) — `defi_positions` and `effective_balances` tables for tracking DeFi holdings
 
+### Persistence & API
+- **Effective balance persistence** (`src/jobs/persist-effective-balances.ts`) — Scheduler step that writes resolver results + direct holdings to `defi_positions`, `effective_balances`, and `indie_scores` tables. Runs after protocol resolvers, idempotent per window.
+- **Holdings API** (`src/api/routes/holdings.ts`) — `GET /api/holdings/:address` returns effective balance breakdown per protocol + indieScore. `GET /api/holdings/leaderboard` returns paginated leaderboard ranked by indieScore.
+- **indieScore** (`db/defi-positions-schema.sql → indie_scores`) — Accumulated effective balance per weekly window. Score only increments once per window (idempotent).
+
 ## What's NOT Built
 
 - Kamino resolver
-- Effective balance aggregation (populating `effective_balances` table from resolver + snapshot data)
-- API endpoint for effective holdings lookup
-- Feeding effective balances into weight computation (product decision pending)
+- Feeding effective balances into weight computation for rewards (product decision pending)
 
 ## Active Work
 
-- **Enhanced indexer** — Building protocol resolvers to track indieSOL across DeFi protocols. Orca, Loopscale, Meteora, and Raydium resolvers complete. Full suite: 3,355 indieSOL tracked across 15 positions. Next: Kamino (when ready), persistence layer, API endpoint.
+- **Enhanced indexer** — Building protocol resolvers to track indieSOL across DeFi protocols. Orca, Loopscale, Meteora, and Raydium resolvers complete. Full suite: 3,355 indieSOL tracked across 15 positions. Persistence layer and API endpoints built. Next: Kamino (when ready), deploy to VM.

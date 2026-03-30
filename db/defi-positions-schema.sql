@@ -77,3 +77,27 @@ COMMENT ON COLUMN effective_balances.meteora_amount IS 'IndieSOL in Meteora DLMM
 COMMENT ON COLUMN effective_balances.loopscale_amount IS 'IndieSOL in Loopscale lending positions';
 COMMENT ON COLUMN effective_balances.kamino_amount IS 'IndieSOL in Kamino vault positions';
 COMMENT ON COLUMN effective_balances.total_effective IS 'Sum of all sources (direct + all protocols)';
+
+-- ============================================================================
+-- INDIE SCORES
+-- Accumulated indieScore per wallet across windows
+-- Score increments once per window by the wallet's effective balance
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS indie_scores (
+    wallet TEXT PRIMARY KEY,
+    score NUMERIC NOT NULL DEFAULT 0,
+    windows_active INTEGER NOT NULL DEFAULT 0,
+    last_window_id TEXT NOT NULL,
+    last_effective_balance NUMERIC NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_indie_scores_score
+    ON indie_scores(score DESC);
+
+COMMENT ON TABLE indie_scores IS 'Accumulated indieScore: SUM(effective_balance) across all windows a wallet participated in';
+COMMENT ON COLUMN indie_scores.score IS 'Running total: each window adds total_effective to score';
+COMMENT ON COLUMN indie_scores.windows_active IS 'Number of distinct windows the wallet has been scored in';
+COMMENT ON COLUMN indie_scores.last_window_id IS 'Last window where score was updated (for idempotency)';
+COMMENT ON COLUMN indie_scores.last_effective_balance IS 'Effective balance from the most recent scored window';

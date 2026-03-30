@@ -4,8 +4,10 @@
 import cron from 'node-cron';
 import { runSnapshot } from '../indexers/snapshot';
 import { classifyWallets } from '../jobs/classify-wallets';
-import { runAllResolvers } from '../indexers/protocols';
+import { runAllResolvers, ProtocolPosition } from '../indexers/protocols';
 import { FailoverConnection, getRpcConfigFromEnv } from '../utils/rpc';
+import { persistEffectiveBalances } from '../jobs/persist-effective-balances';
+import { computeWindowId } from '../indexers/snapshot';
 import { materializeWeights } from '../jobs/materialize-weights';
 
 console.log('='.repeat(60));
@@ -41,13 +43,14 @@ async function runScheduledTasks() {
 
   // Step 3: Resolve DeFi protocol positions (safe to fail - non-critical)
   console.log('\n🔍 Step 3: Resolving DeFi protocol positions...');
+  let resolverResults: Map<string, ProtocolPosition[]> = new Map();
   try {
     const indiesolMint = process.env.PRIMARY_TOKEN_MINT;
     if (indiesolMint) {
       const rpc = new FailoverConnection(getRpcConfigFromEnv());
-      const protocolResults = await runAllResolvers(rpc, indiesolMint);
+      resolverResults = await runAllResolvers(rpc, indiesolMint);
       let totalPositions = 0;
-      for (const [, positions] of protocolResults) {
+      for (const [, positions] of resolverResults) {
         totalPositions += positions.length;
       }
       console.log(`✅ Protocol resolvers complete (${totalPositions} positions found)`);
@@ -58,8 +61,18 @@ async function runScheduledTasks() {
     console.error('⚠️  Protocol resolver failed (non-critical):', e);
   }
 
-  // Step 4: Materialize weights (safe to fail - can be recomputed later)
-  console.log('\n⚖️  Step 4: Materializing weights...');
+  // Step 4: Persist effective balances + indieScore (safe to fail)
+  console.log('\n💾 Step 4: Persisting effective balances...');
+  try {
+    const windowId = computeWindowId(new Date());
+    const result = await persistEffectiveBalances(resolverResults, windowId);
+    console.log(`✅ Effective balances persisted (${result.walletsProcessed} wallets, window ${windowId})`);
+  } catch (e) {
+    console.error('⚠️  Effective balance persistence failed (non-critical):', e);
+  }
+
+  // Step 5: Materialize weights (safe to fail - can be recomputed later)
+  console.log('\n⚖️  Step 5: Materializing weights...');
   try {
     const weightsResult = await materializeWeights();
     if (weightsResult.inserted > 0) {

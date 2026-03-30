@@ -169,6 +169,8 @@ Key data served:
 - `/api/leaderboard` — Paginated top holders by weight
 - `/api/stats` — Global stats (eligible holders, total weight, reward pool)
 - `/api/rewards/windows` — Historical payout windows
+- `/api/holdings/:address` — Effective indieSOL balance breakdown (direct + per-protocol DeFi) + indieScore
+- `/api/holdings/leaderboard` — Paginated leaderboard ranked by indieScore (accumulated effective balance per window)
 
 ### Database
 
@@ -186,6 +188,7 @@ PostgreSQL with the following key tables:
 | `merkle_claims` | Stateful | Per-claim status tracking |
 | `defi_positions` | Append-only | IndieSOL in DeFi protocol positions per snapshot |
 | `effective_balances` | Computed | Per-wallet totals: direct + protocol breakdown |
+| `indie_scores` | Stateful | Accumulated indieScore across windows |
 
 ### On-chain Program
 
