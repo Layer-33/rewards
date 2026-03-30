@@ -142,24 +142,34 @@ export async function getHoldingsLeaderboard(
   const offset = (page - 1) * limit;
   const ignoredWallets = getIgnoredWalletsArray();
 
-  // Build ignore filter
-  let ignoreClause = '';
-  const ignoreParams: string[] = [];
-  if (ignoredWallets.length > 0) {
-    const placeholders = ignoredWallets.map((_, i) => `$${3 + i}`).join(', ');
-    ignoreClause = `WHERE s.wallet NOT IN (${placeholders})`;
-    ignoreParams.push(...ignoredWallets);
+  // Build ignore filters with separate param numbering for count vs entries queries
+  const ignoredWalletCount = ignoredWallets.length;
+
+  // Count query: params start at $1
+  let countIgnoreClause = '';
+  const countParams: (string | number)[] = [];
+  if (ignoredWalletCount > 0) {
+    const placeholders = ignoredWallets.map((_, i) => `$${1 + i}`).join(', ');
+    countIgnoreClause = `WHERE s.wallet NOT IN (${placeholders})`;
+    countParams.push(...ignoredWallets);
   }
 
-  // Count total
   const countResult = await pool.query<{ count: string }>(
-    `SELECT COUNT(*) as count FROM indie_scores s ${ignoreClause}`,
-    [...ignoreParams]
+    `SELECT COUNT(*) as count FROM indie_scores s ${countIgnoreClause}`,
+    countParams
   );
   const totalItems = parseInt(countResult.rows[0]?.count || '0', 10);
   const totalPages = Math.ceil(totalItems / limit);
 
-  // Fetch ranked entries
+  // Entries query: $1 = limit, $2 = offset, ignored wallets start at $3
+  let entriesIgnoreClause = '';
+  const entriesParams: (string | number)[] = [limit, offset];
+  if (ignoredWalletCount > 0) {
+    const placeholders = ignoredWallets.map((_, i) => `$${3 + i}`).join(', ');
+    entriesIgnoreClause = `WHERE s.wallet NOT IN (${placeholders})`;
+    entriesParams.push(...ignoredWallets);
+  }
+
   const entriesResult = await pool.query<{
     wallet: string;
     score: string;
@@ -170,7 +180,7 @@ export async function getHoldingsLeaderboard(
     `WITH filtered AS (
       SELECT wallet, score, windows_active, last_effective_balance
       FROM indie_scores s
-      ${ignoreClause}
+      ${entriesIgnoreClause}
     ),
     ranked AS (
       SELECT wallet, score, windows_active, last_effective_balance,
@@ -181,7 +191,7 @@ export async function getHoldingsLeaderboard(
     FROM ranked
     ORDER BY rank::integer ASC
     LIMIT $1 OFFSET $2`,
-    [limit, offset, ...ignoreParams]
+    entriesParams
   );
 
   const entries: HoldingsLeaderboardEntry[] = entriesResult.rows.map((row) => ({
